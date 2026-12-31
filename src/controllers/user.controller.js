@@ -3,12 +3,12 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
 const register = async (req, res) => {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     try {
         const hashed = await bcrypt.hash(password, 10);
         const user = await prisma.user.create({
-            data: { name, email, role, password: hashed },
+            data: { name, email, password: hashed },
         });
 
         const token = jwt.sign(
@@ -134,18 +134,28 @@ const updateUser = async (req, res) => {
     const { emailId } = req.params;
     const { email } = req.body;
     try {
+        const isAdmin = req.user?.role === 'admin';
+        if (!isAdmin && req.user?.email !== emailId) {
+            return res.status(403).json({
+                success: false,
+                message: "You can only update your own profile.",
+            });
+        }
 
         if (email) {
-            res.status(403).json({
+            return res.status(403).json({
                 success: false,
                 message: "You cannot change your email address.",
             });
         }
 
 
+        const { id, password, role, ...updates } = req.body;
+        if (isAdmin && role) updates.role = role;
+
         const data = await prisma.user.update({
             where: { email: emailId },
-            data: req.body
+            data: updates
         });
 
         res.status(200).json({
