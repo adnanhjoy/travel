@@ -3,10 +3,10 @@ const { createPackages, getAllPackages, getSinglePackage, updatePackage, deleteP
 const authGuard = require('../middleware/auth');
 const router = express.Router();
 
-router.post('/', createPackages);
-router.get('/', authGuard, getAllPackages);
+router.post('/', authGuard(['admin']), createPackages);
+router.get('/', getAllPackages);
 router.get('/:id', getSinglePackage);
-router.put('/:id', updatePackage);
-router.delete('/:id', deletePackage)
+router.put('/:id', authGuard(['admin']), updatePackage);
+router.delete('/:id', authGuard(['admin']), deletePackage)
 
 module.exports = router;
